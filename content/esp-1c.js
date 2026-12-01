@@ -85,82 +85,46 @@ __3__
           extra: [`if senha = "1234":`],
           explain: "Para comparar se é igual, use `==`. Um `=` sozinho guarda valor e, dentro do if, dá SyntaxError.",
         },
-      ],
-    },
-    {
-      id: "e1c-l2",
-      title: "Prática",
-      summary: "Quatro programas com entrada, contas e decisões",
-      steps: [
         {
-          kind: "code",
-          title: "Par ou ímpar",
-          prompt: "Leia um número inteiro e mostre `Par` ou `Impar`.",
-          starter: `# escreva o programa abaixo
-`,
-          example: { inputs: ["14"], output: "Par" },
-          tests: [
-            { inputs: ["14"], expect: "Par" },
-            { inputs: ["7"], expect: "Impar" },
-            { inputs: ["0"], expect: "Par" },
+          kind: "quiz",
+          question: "Qual condição confere se um número é par?",
+          mono: true,
+          options: [
+            { text: "numero % 2 == 0", correct: true, why: "Um número é par quando a divisão por 2 não deixa resto." },
+            { text: "numero / 2 == 0", why: "numero / 2 só dá 0 quando o número é 0." },
+            { text: "numero % 2 = 0", why: "Um = sozinho guarda valor. Para comparar, use ==." },
+            { text: "numero // 2 == 1", why: "Isso só é verdade para 2 e 3." },
           ],
-          hints: ["Um número é par quando o resto da divisão por 2 é zero: `numero % 2 == 0`."],
-          solution: `numero = int(input("Numero: "))
-if numero % 2 == 0:
-    print("Par")
-else:
-    print("Impar")`,
         },
         {
-          kind: "code",
-          title: "Faixa etária",
-          prompt: "Leia a idade e mostre `Crianca` (até 11), `Adolescente` (de 12 a 17) ou `Adulto` (18 ou mais).",
-          starter: `# escreva o programa abaixo
-`,
-          example: { inputs: ["15"], output: "Adolescente" },
-          tests: [
-            { inputs: ["8"], expect: "Crianca" },
-            { inputs: ["12"], expect: "Adolescente" },
-            { inputs: ["17"], expect: "Adolescente" },
-            { inputs: ["18"], expect: "Adulto" },
-          ],
-          hints: ["Teste do menor para o maior: `if idade < 12`, depois `elif idade < 18`, e o resto no `else`."],
-          solution: `idade = int(input("Idade: "))
+          kind: "quiz",
+          question: "A pessoa digitou 12. O que aparece na tela?",
+          code: `idade = int(input("Idade: "))
 if idade < 12:
     print("Crianca")
 elif idade < 18:
     print("Adolescente")
 else:
     print("Adulto")`,
-        },
-        {
-          kind: "code",
-          title: "Desconto progressivo",
-          prompt: "Leia o valor da compra. Compras de **300 ou mais** ganham 20% de desconto; de **100 ou mais**, 10%; abaixo disso, nada. Mostre o total a pagar.",
-          starter: `# escreva o programa abaixo
-`,
-          example: { inputs: ["400"], output: "Total: 320.0" },
-          tests: [
-            { inputs: ["400"], expect: "Total: 320.0" },
-            { inputs: ["300"], expect: "Total: 240.0" },
-            { inputs: ["150"], expect: "Total: 135.0" },
-            { inputs: ["50"], expect: "Total: 50.0" },
+          options: [
+            { text: "Adolescente", correct: true, why: "12 < 12 é falso, então o if não roda. 12 < 18 é verdadeiro: roda o elif." },
+            { text: "Crianca", why: "12 < 12 é falso: o próprio 12 não é menor que 12." },
+            { text: "Crianca\nAdolescente", why: "Só um bloco roda: o primeiro com condição verdadeira." },
+            { text: "Adulto", why: "O else só roda se todas as condições de cima forem falsas." },
           ],
-          hints: ["Teste primeiro o desconto maior (>= 300), depois o menor (>= 100). 20% de desconto é pagar valor * 0.8."],
-          solution: `valor = float(input("Valor: "))
-if valor >= 300:
-    total = valor * 0.8
-elif valor >= 100:
-    total = valor * 0.9
-else:
-    total = valor
-print("Total:", total)`,
         },
+      ],
+    },
+    {
+      id: "e1c-l2",
+      title: "Prática",
+      summary: "Dois códigos para encontrar e corrigir o erro",
+      steps: [
         {
           kind: "code",
           bug: true,
           title: "A média que aprova errado",
-          prompt: "O programa deveria calcular a média de duas notas e dizer se o aluno foi aprovado, mas a média sai errada. Ache o problema.",
+          prompt: "O programa deveria calcular a média de duas notas e dizer se o aluno foi aprovado, mas a média sai errada. Ache o problema e corrija.",
           starter: `n1 = float(input("Nota 1: "))
 n2 = float(input("Nota 2: "))
 media = n1 + n2 / 2
@@ -184,6 +148,37 @@ if media >= 7:
     print("Aprovado")
 else:
     print("Recuperacao")`,
+        },
+        {
+          kind: "code",
+          bug: true,
+          title: "O desconto que nunca chega",
+          prompt: "Compras de **300 ou mais** deveriam ganhar 20% de desconto e de **100 ou mais**, 10%. O programa roda, mas quem gasta 400 recebe só 10%. Descubra o motivo e corrija.",
+          starter: `valor = float(input("Valor: "))
+if valor >= 100:
+    total = valor * 0.9
+elif valor >= 300:
+    total = valor * 0.8
+else:
+    total = valor
+print("Total:", total)
+`,
+          example: { inputs: ["400"], output: "Total: 320.0" },
+          tests: [
+            { inputs: ["400"], expect: "Total: 320.0" },
+            { inputs: ["300"], expect: "Total: 240.0" },
+            { inputs: ["150"], expect: "Total: 135.0" },
+            { inputs: ["50"], expect: "Total: 50.0" },
+          ],
+          hints: ["Com 400, teste as condições na ordem em que estão escritas. Qual é a primeira que dá verdadeiro?"],
+          solution: `valor = float(input("Valor: "))
+if valor >= 300:
+    total = valor * 0.8
+elif valor >= 100:
+    total = valor * 0.9
+else:
+    total = valor
+print("Total:", total)`,
         },
       ],
     },

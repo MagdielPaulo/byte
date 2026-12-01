@@ -269,7 +269,8 @@
   /** Lição sugerida: a que está em andamento, ou a primeira não feita (dentro do foco da aula, se houver) */
   function nextLesson(p, course, onlyMods) {
     const inScope = (r) => r.course === course && (!onlyMods || onlyMods.includes(r.module.id));
-    if (p.current && LESSON_BY_ID[p.current.lessonId] && !p.lessons[p.current.lessonId] && inScope(LESSON_BY_ID[p.current.lessonId])) return LESSON_BY_ID[p.current.lessonId];
+    const cur = p.current && LESSON_BY_ID[p.current.lessonId];
+    if (cur && !cur.especial && !p.lessons[p.current.lessonId] && inScope(cur)) return cur;
     return LESSONS.find((r) => inScope(r) && !p.lessons[r.lesson.id]) || null;
   }
   const courseDone = (p, c) => lessonsOf(c).filter((r) => p.lessons[r.lesson.id]).length;
@@ -911,6 +912,11 @@
     ["ranking", "Ranking"],
     ["perfil", "Perfil e entrega"],
   ];
+  /** A seção Especial só aparece para quem é de uma turma com módulo especial */
+  function navItems() {
+    if (!P || !especialDa(P.turma)) return NAV;
+    return [NAV[0], ["especial", "Especial"]].concat(NAV.slice(1));
+  }
   function shell(active, inner) {
     app().innerHTML =
       '<header class="topbar"><div class="topbar-inner wrap">' +
@@ -918,7 +924,7 @@
       SITE +
       "</span></a>" +
       '<nav class="nav" aria-label="Principal">' +
-      NAV.map((n) => '<a href="#/' + n[0] + '" class="' + (n[0] === active ? "on" : "") + '" data-nav="' + n[0] + '">' + n[1] + "</a>").join("") +
+      navItems().map((n) => '<a href="#/' + n[0] + '" class="' + (n[0] === active ? "on" : "") + (n[0] === "especial" ? " nav-esp" : "") + '" data-nav="' + n[0] + '">' + n[1] + "</a>").join("") +
       "</nav>" +
       '<div class="hud" id="hud"></div></div></header><main class="main" id="main">' +
       inner +
@@ -1272,14 +1278,6 @@
     h += "</div></section>";
 
     const mods = modulesOf(course);
-    const esp = especialDa(P.turma);
-    if (esp && esp.course === course && !strict)
-      h +=
-        '<section class="esp-box"><div class="focus-head"><span class="eyebrow">Módulo especial · ' +
-        esc(esp.especial.turma) +
-        '</span><span class="small muted">Feito para a sua turma, com base no que vocês mais estudaram. Primeiro a teoria, depois a prática. Aqui as ajudas são mais curtas: confie no que você já sabe.</span></div><div class="path">' +
-        moduleCard(esp, next) +
-        "</div></section>";
     if (focusHere) {
       h +=
         '<section class="focus-box"><div class="focus-head"><span class="eyebrow">Foco da aula' +
@@ -1325,6 +1323,35 @@
           viewTrilha();
         })
     );
+  }
+
+  /* ================= Tela: módulo especial ================= */
+  function viewEspecial() {
+    const m = especialDa(P.turma);
+    if (!m) return go("#/trilha");
+    CUR_LANG = COURSE_BY_ID[m.course].lang;
+    const mp = moduleProgress(P, m);
+    const nxt = m.lessons.find((l) => !P.lessons[l.id]);
+    let h = '<div class="wrap page"><section class="panel esp-hero"><p class="eyebrow">Módulo especial · ' + esc(m.especial.turma) + "</p>";
+    h += '<h1 class="h1">' + esc(m.title) + "</h1>";
+    h +=
+      '<p class="muted">Um módulo feito só para a sua turma, a partir do que vocês mais estudaram em ' +
+      esc(COURSE_BY_ID[m.course].name) +
+      ". Primeiro vem a teoria, depois a prática.</p>";
+    h +=
+      '<ul class="esp-rules"><li>Cada exercício de código tem <b>uma dica</b> só.</li><li>Não há resposta pronta: leia com atenção, rode o código e compare com o exemplo.</li><li>Faça com calma e sem pressa: o que vale é o que você já sabe.</li></ul>';
+    if (nxt)
+      h +=
+        '<a href="#/licao/' +
+        nxt.id +
+        '" class="continue"><span class="continue-label">' +
+        (mp.done ? "Continuar" : "Começar") +
+        '</span><span class="continue-title">' +
+        esc(nxt.title + " · " + nxt.summary) +
+        '</span><span class="continue-arrow" aria-hidden="true">→</span></a>';
+    else h += '<div class="continue done"><span class="continue-label">Módulo concluído</span><span class="continue-title">Você terminou a teoria e a prática deste módulo.</span></div>';
+    h += '</section><section class="path">' + moduleCard(m, nxt ? { lesson: nxt } : null) + "</section></div>";
+    shell("especial", h);
   }
 
   /* ================= Etapas ================= */
@@ -1418,7 +1445,7 @@
       });
       h += "</div>";
       if (state === "bad")
-        h += feedback("bad", "Ainda não", rich(s.options[picked].why), '<button class="btn" data-a="retry">Tentar de novo</button>');
+        h += feedback("bad", "Ainda não", ctx.ref && ctx.ref.especial ? "Releia a pergunta e o código com atenção." : rich(s.options[picked].why), '<button class="btn" data-a="retry">Tentar de novo</button>');
       if (done)
         h += feedback(
           state === "ok" ? "ok" : "info",
@@ -1463,6 +1490,7 @@
     let state = "ask";
     let tries = 0;
     const accepts = (a, v) => v !== null && a.split("|").some((x) => x.trim() === v.trim());
+    const espQ = Boolean(ctx.ref && ctx.ref.especial);
     const parts = s.code.split(/(__\d+__)/g);
     function render() {
       const done = state === "ok" || state === "revealed";
@@ -1472,8 +1500,8 @@
         if (!m) return (pre += highlight(p));
         const bi = Number(m[1]) - 1;
         const v = vals[bi];
-        const w = state === "bad" && !accepts(s.answers[bi], v);
-        const r = (state === "bad" || done) && accepts(s.answers[bi], v);
+        const w = state === "bad" && !espQ && !accepts(s.answers[bi], v);
+        const r = ((state === "bad" && !espQ) || done) && accepts(s.answers[bi], v);
         pre +=
           '<button class="blank' +
           (v === null ? " empty" : "") +
@@ -1495,7 +1523,7 @@
         h += feedback(
           "bad",
           "Tem lacuna errada",
-          "As lacunas em vermelho não estão certas. As verdes ficam quando você tentar de novo.",
+          ctx.ref && ctx.ref.especial ? "Pelo menos uma lacuna não está certa. Revise o código inteiro e tente de novo." : "As lacunas em vermelho não estão certas. As verdes ficam quando você tentar de novo.",
           '<button class="btn" data-a="retry">Tentar de novo</button>'
         );
       if (done) h += feedback(state === "ok" ? "ok" : "info", state === "ok" ? "Certo!" : "Esta é a resposta", rich(s.explain), '<button class="btn primary lg" data-a="next">Continuar</button>');
@@ -1517,7 +1545,7 @@
       const r = $('[data-a="retry"]', el);
       if (r)
         r.onclick = () => {
-          for (let i = 0; i < n; i++) if (!accepts(s.answers[i], vals[i])) vals[i] = null;
+          if (!espQ) for (let i = 0; i < n; i++) if (!accepts(s.answers[i], vals[i])) vals[i] = null;
           active = Math.max(0, vals.findIndex((v) => v === null));
           state = "ask";
           render();
@@ -1570,6 +1598,7 @@
     let state = "ask";
     let badAt = -1;
     let tries = 0;
+    const espQ = Boolean(ctx.ref && ctx.ref.especial);
     function render() {
       const done = state === "ok" || state === "revealed";
       let h = '<div class="step step-order"><h2 class="step-title">' + rich(s.prompt) + "</h2>" + (s.output ? outView(s.output, "Saída esperada") : "");
@@ -1578,8 +1607,8 @@
       prog.forEach((it, i) => {
         h +=
           '<li><button class="order-line' +
-          (state === "bad" && i === badAt ? " wrong" : "") +
-          ((state === "bad" && i < badAt) || done ? " right" : "") +
+          (state === "bad" && i === badAt && !espQ ? " wrong" : "") +
+          ((state === "bad" && i < badAt && !espQ) || done ? " right" : "") +
           '" data-r="' +
           it.id +
           '"' +
@@ -1602,7 +1631,7 @@
           : !s.lines.includes(bl.text)
             ? "A linha " + (badAt + 1) + ' não faz parte deste programa. Tem uma linha "pegadinha" nas opções.'
             : "A linha " + (badAt + 1) + " está fora do lugar. As de cima estão certas.";
-        h += feedback("bad", "Quase", esc(msg), '<button class="btn" data-a="retry">Tentar de novo</button>');
+        h += feedback("bad", "Quase", esc(ctx.ref && ctx.ref.especial ? "A ordem ainda não está certa. Confira o programa linha por linha." : msg), '<button class="btn" data-a="retry">Tentar de novo</button>');
       }
       if (done) h += feedback(state === "ok" ? "ok" : "info", state === "ok" ? "Programa montado!" : "Esta é a ordem certa", rich(s.explain), '<button class="btn primary lg" data-a="next">Continuar</button>');
       el.innerHTML = h + "</div>";
@@ -1631,8 +1660,9 @@
       const r = $('[data-a="retry"]', el);
       if (r)
         r.onclick = () => {
-          pool = pool.concat(prog.slice(badAt));
-          prog = prog.slice(0, badAt);
+          const cut = espQ ? 0 : badAt;
+          pool = pool.concat(prog.slice(cut));
+          prog = prog.slice(0, cut);
           state = "ask";
           render();
         };
@@ -2140,9 +2170,9 @@
     const title = review ? "Treino de revisão" : lref.module.title + " · " + lref.lesson.title;
 
     const main = shell(
-      review ? "revisao" : "trilha",
+      review ? "revisao" : lref.especial ? "especial" : "trilha",
       '<div class="player"><div class="player-top wrap"><a class="btn ghost tiny" href="' +
-        (review ? "#/revisao" : "#/trilha") +
+        (review ? "#/revisao" : lref.especial ? "#/especial" : "#/trilha") +
         '">✕ Sair</a><div class="player-title"><span>' +
         esc(title) +
         '</span><span class="mono small muted" id="pcount"></span></div><span class="player-xp mono small" id="pxp">+0 XP</span></div>' +
@@ -2306,7 +2336,7 @@
           '" class="btn primary lg">' +
           (nextRef.module.id === lref.module.id ? "Próxima lição" : "Próximo módulo: " + esc(nextRef.module.title)) +
           "</a>";
-      h += '<a href="#/trilha" class="btn ghost lg">Voltar à trilha</a><button class="btn ghost lg" id="finishReport">Baixar relatório</button></div></div></div>';
+      h += (lref && lref.especial ? '<a href="#/especial" class="btn ghost lg">Voltar ao módulo especial</a>' : '<a href="#/trilha" class="btn ghost lg">Voltar à trilha</a>') + '<button class="btn ghost lg" id="finishReport">Baixar relatório</button></div></div></div>';
       $("#main").innerHTML = h;
       $("#finishReport").onclick = downloadReport;
       window.scrollTo(0, 0);
@@ -3383,7 +3413,7 @@
   function especiaisHtml() {
     if (!ESPECIAIS.length) return "";
     return (
-      '<section class="panel esp-panel"><h2 class="h2">Módulos especiais</h2><p class="muted small">Cada turma vê só o seu, na trilha, como "Módulo especial". Não há resposta explicada, revelar linhas nem comparar com a solução, e cada exercício de código tem uma dica só. A coluna <b>Especial</b> da tabela mostra a nota sugerida: 1 ponto por exercício certo de primeira e sem dica, meio ponto se resolveu depois de errar ou com a dica, zero se pulou ou não fez. Vale a primeira resolução: refazer na revisão não muda a nota.</p><div class="esp-list">' +
+      '<section class="panel esp-panel"><h2 class="h2">Módulos especiais</h2><p class="muted small">Cada turma vê só o seu, numa seção própria chamada "Especial" no menu, separada das trilhas de Python e Banco de Dados. Teoria com quiz, completar e ordenar, depois 2 códigos para encontrar e corrigir o erro. Não há resposta explicada, revelar linhas nem comparar com a solução; quando o aluno erra, o site não aponta onde está o erro; cada código tem uma dica só. A coluna <b>Especial</b> da tabela mostra a nota sugerida: 1 ponto por exercício certo de primeira e sem dica, meio ponto se resolveu depois de errar ou com a dica, zero se pulou ou não fez. Vale a primeira resolução: refazer na revisão não muda a nota.</p><div class="esp-list">' +
       ESPECIAIS.map((m) => {
         const n = m.lessons.reduce((a, l) => a + l.steps.filter((x) => x.kind !== "explain").length, 0);
         return '<div class="esp-item"><b>' + esc(m.especial.turma) + "</b><span>" + esc(m.title) + " · " + n + " exercícios</span>" + m.lessons.map((l) => '<a class="btn tiny ghost" href="#/licao/' + l.id + '">' + esc(l.title) + "</a>").join("") + "</div>";
@@ -3644,6 +3674,7 @@
     if (page === "lab") return viewLab();
     if (page === "perfil") return viewPerfil();
     if (page === "ranking") return viewRanking();
+    if (page === "especial") return viewEspecial();
     return viewTrilha();
   }
 

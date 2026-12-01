@@ -106,52 +106,40 @@ print("Media:", media)`,
           extra: [`pessoas = input("Pessoas: ")`],
           explain: "Primeiro os dois valores lidos e convertidos, depois a conta e por último o resultado. Sem o int( ), pessoas seria texto e a divisão daria erro.",
         },
+        {
+          kind: "quiz",
+          question: "O que aparece na tela?",
+          code: `print(17 // 5, 17 % 5)`,
+          options: [
+            { text: "3 2", correct: true, why: "17 dividido por 5 dá 3 inteiro (//) e sobra 2 (%)." },
+            { text: "3.4 2", why: "3.4 seria com / . O // corta as casas decimais." },
+            { text: "3 0.4", why: "O % mostra o resto da divisão, que é 2, não a parte decimal." },
+            { text: "85 12", why: "// e % são divisão inteira e resto, não multiplicação e soma." },
+          ],
+        },
+        {
+          kind: "quiz",
+          question: "Qual linha lê a quantidade de itens já como número inteiro?",
+          mono: true,
+          options: [
+            { text: 'qtd = int(input("Quantidade: "))', correct: true, why: "O input lê o texto e o int( ) converte o texto para número inteiro." },
+            { text: 'qtd = input(int("Quantidade: "))', why: "Aqui o int( ) tenta converter a pergunta, não a resposta. Dá ValueError." },
+            { text: 'qtd = input("Quantidade: ")', why: "Sem conversão, qtd fica como texto." },
+            { text: 'int qtd = input("Quantidade: ")', why: "Python não declara o tipo antes do nome. Isso dá SyntaxError." },
+          ],
+        },
       ],
     },
     {
       id: "e1b-l2",
       title: "Prática",
-      summary: "Quatro programas com variáveis, entrada e contas",
+      summary: "Dois códigos para encontrar e corrigir o erro",
       steps: [
-        {
-          kind: "code",
-          title: "Ficha de cadastro",
-          prompt: "Leia o **nome** e a **idade** de uma pessoa e mostre as duas linhas do exemplo.",
-          starter: `# escreva o programa abaixo
-`,
-          example: { inputs: ["Ana", "16"], output: "Nome: Ana\nDaqui a 5 anos: 21 anos" },
-          tests: [
-            { inputs: ["Ana", "16"], expect: "Nome: Ana\nDaqui a 5 anos: 21 anos" },
-            { inputs: ["Caio", "30"], expect: "Nome: Caio\nDaqui a 5 anos: 35 anos" },
-          ],
-          hints: ["A idade precisa de `int(input(...))` para a conta `idade + 5` funcionar."],
-          solution: `nome = input("Nome: ")
-idade = int(input("Idade: "))
-print("Nome:", nome)
-print("Daqui a 5 anos:", idade + 5, "anos")`,
-        },
-        {
-          kind: "code",
-          title: "Conversor de armazenamento",
-          prompt: "Leia um tamanho em **MB** e mostre o valor em **GB**. Cada GB tem 1024 MB.",
-          starter: `# escreva o programa abaixo
-`,
-          example: { inputs: ["2048"], output: "GB: 2.0" },
-          tests: [
-            { inputs: ["2048"], expect: "GB: 2.0" },
-            { inputs: ["512"], expect: "GB: 0.5" },
-            { inputs: ["3072"], expect: "GB: 3.0" },
-          ],
-          hints: ["Leia com float(input(...)) e divida por 1024."],
-          solution: `mb = float(input("Tamanho em MB: "))
-gb = mb / 1024
-print("GB:", gb)`,
-        },
         {
           kind: "code",
           bug: true,
           title: "O troco errado",
-          prompt: "O programa deveria calcular o troco de uma compra, mas quebra com um erro. Rode, leia a mensagem e conserte.",
+          prompt: "O programa deveria calcular o troco de uma compra, mas quebra com um erro. Rode, leia a mensagem e descubra o que está faltando.",
           starter: `compra = float(input("Valor da compra: "))
 pago = input("Valor pago: ")
 troco = pago - compra
@@ -170,21 +158,24 @@ print("Troco:", troco)`,
         },
         {
           kind: "code",
-          title: "Duração do vídeo",
-          prompt: "Leia a duração de um vídeo em **minutos** e mostre em horas e minutos. Use `//` e `%`.",
-          starter: `# escreva o programa abaixo
+          bug: true,
+          title: "Ficha de cadastro quebrada",
+          prompt: "O programa lê nome e idade e deveria mostrar as duas linhas do exemplo, mas a última linha dá erro. Leia a mensagem e corrija.",
+          starter: `nome = input("Nome: ")
+idade = int(input("Idade: "))
+print("Nome:", nome)
+print("Daqui a 5 anos: " + idade + 5 + " anos")
 `,
-          example: { inputs: ["135"], output: "2 h e 15 min" },
+          example: { inputs: ["Ana", "16"], output: "Nome: Ana\nDaqui a 5 anos: 21 anos" },
           tests: [
-            { inputs: ["135"], expect: "2 h e 15 min" },
-            { inputs: ["59"], expect: "0 h e 59 min" },
-            { inputs: ["180"], expect: "3 h e 0 min" },
+            { inputs: ["Ana", "16"], expect: "Nome: Ana\nDaqui a 5 anos: 21 anos" },
+            { inputs: ["Caio", "30"], expect: "Nome: Caio\nDaqui a 5 anos: 35 anos" },
           ],
-          hints: ["Horas: minutos // 60. Minutos que sobram: minutos % 60."],
-          solution: `minutos = int(input("Minutos: "))
-horas = minutos // 60
-resto = minutos % 60
-print(horas, "h e", resto, "min")`,
+          hints: ["O + não junta texto com número. Veja como a linha do nome separa as partes do print."],
+          solution: `nome = input("Nome: ")
+idade = int(input("Idade: "))
+print("Nome:", nome)
+print("Daqui a 5 anos:", idade + 5, "anos")`,
         },
       ],
     },

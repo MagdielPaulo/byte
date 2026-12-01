@@ -83,51 +83,39 @@ __2__ pontos DESC;`,
           extra: ["WHERE raridade == Raro"],
           explain: "No SQL a igualdade é um `=` só, e texto vai entre aspas simples. A ordem das cláusulas é sempre SELECT, FROM, WHERE, ORDER BY.",
         },
+        {
+          kind: "quiz",
+          question: "Qual consulta mostra os itens de raridade **Raro** ou **Epico**?",
+          mono: true,
+          options: [
+            { text: "SELECT nome FROM itens WHERE raridade = 'Raro' OR raridade = 'Epico';", correct: true, why: "Com OR, a linha entra se tiver qualquer uma das duas raridades." },
+            { text: "SELECT nome FROM itens WHERE raridade = 'Raro' AND raridade = 'Epico';", why: "Com AND, o item precisaria ser Raro e Épico ao mesmo tempo. Não volta nenhuma linha." },
+            { text: "SELECT nome FROM itens WHERE raridade = 'Raro' OR 'Epico';", why: "Cada lado do OR precisa ser uma comparação completa: raridade = 'Epico'." },
+            { text: "SELECT nome FROM itens ORDER BY raridade = 'Raro', 'Epico';", why: "ORDER BY só ordena. Quem filtra é o WHERE." },
+          ],
+        },
+        {
+          kind: "quiz",
+          question: "O que faz o `LIMIT 5` no fim de uma consulta?",
+          options: [
+            { text: "Mostra no máximo 5 linhas do resultado", correct: true, why: "LIMIT corta o resultado. Junto com ORDER BY, serve para montar um top 5." },
+            { text: "Mostra só as 5 primeiras colunas", why: "Quem escolhe colunas é o SELECT." },
+            { text: "Filtra as linhas com valor menor que 5", why: "Filtro por valor é com WHERE." },
+            { text: "Ordena os 5 maiores valores", why: "LIMIT não ordena. Para pegar os maiores, precisa de ORDER BY ... DESC antes." },
+          ],
+        },
       ],
     },
     {
       id: "e2t-l2",
       title: "Prática",
-      summary: "Quatro consultas no banco Arena Online",
+      summary: "Dois códigos para encontrar e corrigir o erro",
       steps: [
-        {
-          kind: "code",
-          title: "Jogadores experientes",
-          prompt: "Mostre **nick** e **nivel** dos jogadores com nível **50 ou mais**, do maior nível para o menor.",
-          starter: "-- escreva sua consulta abaixo\n",
-          hints: ["Use `WHERE nivel >= 50` e `ORDER BY nivel DESC`."],
-          solution: `SELECT nick, nivel
-FROM jogadores
-WHERE nivel >= 50
-ORDER BY nivel DESC;`,
-        },
-        {
-          kind: "code",
-          title: "Consumíveis baratos",
-          prompt: "Mostre **nome** e **preco** dos itens do tipo **Consumivel** que custam **menos de 100**, do mais barato para o mais caro.",
-          starter: "-- escreva sua consulta abaixo\n",
-          hints: ["São duas condições ao mesmo tempo: junte com `AND`."],
-          solution: `SELECT nome, preco
-FROM itens
-WHERE tipo = 'Consumivel' AND preco < 100
-ORDER BY preco;`,
-        },
-        {
-          kind: "code",
-          title: "Pódio",
-          prompt: "Mostre **nick** e **pontos** dos **3** jogadores com mais pontos.",
-          starter: "-- escreva sua consulta abaixo\n",
-          hints: ["Ordene do maior para o menor e limite o resultado a 3 linhas."],
-          solution: `SELECT nick, pontos
-FROM jogadores
-ORDER BY pontos DESC
-LIMIT 3;`,
-        },
         {
           kind: "code",
           bug: true,
           title: "Vitrine de armas",
-          prompt: "A consulta deveria mostrar **nome** e **preco** das armas, da mais cara para a mais barata, mas tem **2 erros**. Rode, compare com o pedido e conserte.",
+          prompt: "A consulta deveria mostrar **nome** e **preco** das armas, da mais cara para a mais barata, mas tem **2 erros**. Rode, compare com o pedido e corrija.",
           starter: `SELECT nome preco
 FROM itens
 WHERE tipo = Arma
@@ -138,6 +126,22 @@ ORDER BY preco DESC;
 FROM itens
 WHERE tipo = 'Arma'
 ORDER BY preco DESC;`,
+        },
+        {
+          kind: "code",
+          bug: true,
+          title: "O pódio invertido",
+          prompt: "A consulta deveria mostrar **nick** e **pontos** dos **3 jogadores com mais pontos**. Ela roda sem erro, mas o resultado está errado. Descubra o que está faltando e corrija.",
+          starter: `SELECT nick, pontos
+FROM jogadores
+ORDER BY pontos
+LIMIT 3;
+`,
+          hints: ["Olhe os pontos que apareceram: são os maiores ou os menores?"],
+          solution: `SELECT nick, pontos
+FROM jogadores
+ORDER BY pontos DESC
+LIMIT 3;`,
         },
       ],
     },
