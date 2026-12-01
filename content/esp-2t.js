@@ -1,17 +1,20 @@
-/* Módulo especial · 2º Tech
-   Montado a partir do que a turma mais fez (sistemas de banco de dados, escolha de SGBD e SELECT)
-   e dos passos em que mais errou (WHERE, ORDER BY e LIMIT). */
+/* Módulo especial · 2º Tech (misto: Banco de Dados e Python)
+   Montado a partir do que a turma mais fez:
+   Banco de Dados: sistemas de banco de dados, escolha de SGBD e SELECT;
+   Python: primeiros comandos, variáveis, entrada de dados e funções.
+   Passos com mais erros: WHERE com OR, ORDER BY com LIMIT e a montagem de funções.
+   Passos de Python levam lang: "py" porque o módulo é da disciplina de Banco de Dados. */
 CONTENT.push({
   id: "e2t",
   course: "bd",
-  especial: { turma: "2º Tech" },
-  title: "Bancos de dados e consultas",
-  tagline: "Teoria e prática do que a turma mais estudou",
+  especial: { turma: "2º Tech", areas: "Banco de Dados e Python" },
+  title: "Consultas SQL e Python",
+  tagline: "Teoria e prática do que a turma mais estudou nas duas disciplinas",
   accent: "violet",
   lessons: [
     {
       id: "e2t-l1",
-      title: "Teoria",
+      title: "Teoria · Banco de Dados",
       summary: "SGBD, tabelas e a estrutura do SELECT",
       steps: [
         {
@@ -56,16 +59,6 @@ LIMIT 2;`,
           run: true,
         },
         {
-          kind: "quiz",
-          question: "Qual cláusula escolhe quais **linhas** entram no resultado?",
-          options: [
-            { text: "WHERE", correct: true, why: "O WHERE filtra as linhas pela condição. O SELECT escolhe as colunas." },
-            { text: "SELECT", why: "O SELECT escolhe as colunas que aparecem, não as linhas." },
-            { text: "ORDER BY", why: "O ORDER BY só muda a ordem das linhas que já passaram pelo filtro." },
-            { text: "FROM", why: "O FROM diz de qual tabela os dados vêm." },
-          ],
-        },
-        {
           kind: "fill",
           prompt: "Complete a consulta: jogadores com mais de 1000 pontos, do maior para o menor.",
           code: `SELECT nick, pontos
@@ -108,25 +101,93 @@ __2__ pontos DESC;`,
     },
     {
       id: "e2t-l2",
-      title: "Prática",
-      summary: "Dois códigos para encontrar e corrigir o erro",
+      title: "Teoria · Python",
+      summary: "Variáveis, input e funções",
       steps: [
         {
-          kind: "code",
-          bug: true,
-          title: "Vitrine de armas",
-          prompt: "A consulta deveria mostrar **nome** e **preco** das armas, da mais cara para a mais barata, mas tem **2 erros**. Rode, compare com o pedido e corrija.",
-          starter: `SELECT nome preco
-FROM itens
-WHERE tipo = Arma
-ORDER BY preco DESC;
-`,
-          hints: ["Confira a separação entre as colunas e como um texto precisa ser escrito no WHERE."],
-          solution: `SELECT nome, preco
-FROM itens
-WHERE tipo = 'Arma'
-ORDER BY preco DESC;`,
+          kind: "explain",
+          lang: "py",
+          title: "Variáveis, tipos e input",
+          body: [
+            "Uma variável guarda um valor de algum tipo: `int` (inteiro), `float` (com casas decimais) ou `str` (texto, entre aspas).",
+            "O `input` sempre devolve **texto**. Para fazer conta, converta com `int( )` ou `float( )`.",
+          ],
+          code: `nome = input("Nome: ")
+idade = int(input("Idade: "))
+print(nome, "faz", idade + 1, "anos no ano que vem")`,
         },
+        {
+          kind: "quiz",
+          lang: "py",
+          question: "O que aparece na tela?",
+          code: `a = "5"
+b = "3"
+print(a + b)`,
+          options: [
+            { text: "53", correct: true, why: "Com aspas, 5 e 3 são texto. O + com textos junta um no fim do outro." },
+            { text: "8", why: "Seria 8 sem as aspas. Entre aspas, são textos, e o + junta." },
+            { text: "Dá erro", why: "Juntar dois textos com + é permitido. Erro seria juntar texto com número." },
+            { text: "5 3", why: "O + junta sem espaço. Quem coloca espaço é a vírgula no print." },
+          ],
+        },
+        {
+          kind: "quiz",
+          lang: "py",
+          question: "A pessoa digitou 15. O que acontece?",
+          code: `idade = input("Idade: ")
+print(idade + 1)`,
+          options: [
+            { text: "Dá TypeError", correct: true, why: "idade guarda o texto \"15\". Somar texto com número dá TypeError. Falta o int( ) em volta do input." },
+            { text: "Mostra 16", why: "Mostraria 16 com `int(input(...))`. Sem converter, idade é texto." },
+            { text: "Mostra 151", why: "Seria assim com `idade + \"1\"`: texto com texto. Com o número 1, dá erro." },
+            { text: "Mostra 15", why: "A linha do print nem chega a mostrar nada: ela para com erro." },
+          ],
+        },
+        {
+          kind: "explain",
+          lang: "py",
+          title: "Funções com return",
+          body: [
+            "Uma função recebe valores pelos **parâmetros**, faz o cálculo e **devolve** o resultado com `return`.",
+            "Com `print` no lugar de `return`, o valor aparece na tela, mas quem chamou a função recebe `None`.",
+          ],
+          code: `def calcular_desconto(valor):
+    return valor * 0.1
+
+preco = 80
+print("A pagar:", preco - calcular_desconto(preco))`,
+          run: true,
+        },
+        {
+          kind: "order",
+          lang: "py",
+          prompt: "Monte o programa: uma função que devolve a área de um retângulo e uma chamada que mostra a área de 3 por 4.",
+          lines: ["def area(base, altura):", "    return base * altura", "print(area(3, 4))"],
+          extra: ["    print(base * altura)"],
+          explain: "Primeiro a função é definida com def e, dentro dela, o return devolve o resultado. Depois, fora da função (sem recuo), vem a chamada. Com print dentro da função, a chamada mostraria None.",
+        },
+        {
+          kind: "quiz",
+          lang: "py",
+          question: "O que aparece na tela?",
+          code: `def taxa(valor):
+    return valor * 0.1
+
+print(taxa(50) + 5)`,
+          options: [
+            { text: "10.0", correct: true, why: "taxa(50) devolve 5.0 e o print soma mais 5: 10.0." },
+            { text: "5.0", why: "5.0 é o que a função devolve. O print ainda soma 5." },
+            { text: "55", why: "A função não devolve o valor original: devolve 10% dele." },
+            { text: "Dá erro, porque a função não tem print", why: "Não precisa de print dentro da função: o return entrega o valor para o print de fora." },
+          ],
+        },
+      ],
+    },
+    {
+      id: "e2t-l3",
+      title: "Prática",
+      summary: "Dois códigos para encontrar e corrigir o erro: um SQL e um Python",
+      steps: [
         {
           kind: "code",
           bug: true,
@@ -143,12 +204,40 @@ FROM jogadores
 ORDER BY pontos DESC
 LIMIT 3;`,
         },
+        {
+          kind: "code",
+          lang: "py",
+          bug: true,
+          title: "O total que some",
+          prompt: "O programa lê o preço e a quantidade e deveria mostrar o total da compra, mas aparece `Total: None`. Encontre o que está faltando na função e corrija.",
+          starter: `def calcular_total(preco, quantidade):
+    total = preco * quantidade
+
+preco = float(input("Preco: "))
+qtd = int(input("Quantidade: "))
+print("Total:", calcular_total(preco, qtd))
+`,
+          example: { inputs: ["12.5", "4"], output: "Total: 50.0" },
+          tests: [
+            { inputs: ["12.5", "4"], expect: "Total: 50.0" },
+            { inputs: ["3", "3"], expect: "Total: 9.0" },
+          ],
+          hints: ["A função calcula o total, mas será que entrega esse valor para quem chamou?"],
+          solution: `def calcular_total(preco, quantidade):
+    total = preco * quantidade
+    return total
+
+preco = float(input("Preco: "))
+qtd = int(input("Quantidade: "))
+print("Total:", calcular_total(preco, qtd))`,
+        },
       ],
     },
   ],
   cards: [
     { front: "SGBD", back: "Software que gerencia o banco de dados: MySQL, PostgreSQL, SQLite." },
     { front: "Ordem do SELECT", back: "SELECT, FROM, WHERE, ORDER BY, LIMIT." },
-    { front: "Texto no SQL", back: "Sempre entre aspas simples.", code: `WHERE tipo = 'Arma'` },
+    { front: "input", back: "Sempre devolve texto. Para fazer conta, use int( ) ou float( )." },
+    { front: "return", back: "Devolve o valor da função para quem chamou. Sem return, a função devolve None." },
   ],
 });

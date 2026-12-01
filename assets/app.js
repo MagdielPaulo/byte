@@ -1336,7 +1336,7 @@
     h += '<h1 class="h1">' + esc(m.title) + "</h1>";
     h +=
       '<p class="muted">Um módulo feito só para a sua turma, a partir do que vocês mais estudaram em ' +
-      esc(COURSE_BY_ID[m.course].name) +
+      esc(m.especial.areas || COURSE_BY_ID[m.course].name) +
       ". Primeiro vem a teoria, depois a prática.</p>";
     h +=
       '<ul class="esp-rules"><li>Cada exercício de código tem <b>uma dica</b> só.</li><li>Não há resposta pronta: leia com atenção, rode o código e compare com o exemplo.</li><li>Faça com calma e sem pressa: o que vale é o que você já sabe.</li></ul>';
@@ -2194,7 +2194,7 @@
       $("#pxp").textContent = "+" + gained + " XP";
       $("#segs").innerHTML = items.map((_, i) => "<i class=\"" + (i < pos ? results[i] || "ok" : i === pos ? "cur" : "") + '"></i>').join("");
       player.classList.toggle("wide", item.step.kind === "code");
-      const lang = item.ref.module.course === "bd" ? "sql" : "py";
+      const lang = item.step.lang || (item.ref.module.course === "bd" ? "sql" : "py");
       CUR_LANG = lang;
       const body = $("#pbody");
       body.innerHTML = (review ? '<p class="eyebrow">Revisão · ' + esc(item.ref.module.title + " · " + item.ref.lesson.title) + "</p>" : "") + '<div class="step-host"></div>';

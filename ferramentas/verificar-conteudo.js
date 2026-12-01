@@ -87,6 +87,7 @@ function starterOf(mod, lesson, index, step) {
       console.log(l.id + "  " + l.title);
       for (let i = 0; i < l.steps.length; i++) {
         const s = l.steps[i];
+        const sql = s.lang ? s.lang === "sql" : m.course === "bd";
         const tag = "#" + i + " " + s.kind + (s.title ? " (" + s.title + ")" : "");
         if (s.kind === "quiz") {
           const n = s.options.filter((o) => o.correct).length;

@@ -120,13 +120,13 @@ Cada turma oficial tem um módulo só dela, montado a partir das estatísticas d
 | 1º A | Repetição, listas e funções | `content/esp-1a.js` |
 | 1º B | Variáveis, entrada e contas | `content/esp-1b.js` |
 | 1º C | Entrada, contas e decisões | `content/esp-1c.js` |
-| 2º Tech | Bancos de dados e consultas (SQL) | `content/esp-2t.js` |
+| 2º Tech | Consultas SQL e Python (misto: teoria de Banco de Dados, teoria de Python e 1 código de cada) | `content/esp-2t.js` |
 
 - Duas lições: **Teoria** (explicações com quiz, completar e ordenar) e depois **Prática** (2 códigos com erro para o aluno encontrar e corrigir).
 - Regras mais duras: 1 dica por código, sem revelar linhas, sem resposta explicada e sem "Comparar com uma solução". Quando o aluno erra uma questão, o site só diz que está errado: não explica, não marca a lacuna nem a linha errada.
 - Só o aluno da turma certa vê e abre o módulo. O professor confere pelos links na área do professor.
 - **Nota sugerida (0 a 10)** na coluna *Especial* da tabela, no CSV e no detalhe do aluno (botão "Ver respostas", que é só seu, na área do professor): 1 ponto por exercício certo de primeira e sem dica, 0,5 se resolveu depois de errar ou com a dica, 0 se pulou ou não fez. Conta a primeira resolução; refazer na revisão não muda a nota. O aluno não vê a nota.
-- Para trocar o módulo de uma turma, edite o arquivo dela. O campo `especial: { turma: "1º A" }` diz para qual turma ele vale.
+- Para trocar o módulo de uma turma, edite o arquivo dela. O campo `especial: { turma: "1º A" }` diz para qual turma ele vale. Num módulo misto, os passos da outra linguagem levam `lang: "py"` (ou `lang: "sql"`).
 
 ## Exercícios de código: sem colar
 
