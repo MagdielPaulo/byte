@@ -734,3 +734,14 @@ details.others > summary:hover { color: var(--text); }
 .teacher-link { display: block; text-align: center; margin-top: 14px; font-size: 13px; color: var(--dim); }
 .teacher-link:hover { color: var(--muted); }
 .usermenu-pop .menu-teacher { color: var(--muted); font-size: 13px; }
+
+/* Módulo especial da turma */
+.esp-box { margin-top: 26px; padding: 16px; border: 1px solid rgba(180, 107, 255, 0.45); border-radius: 16px; background: linear-gradient(180deg, rgba(180, 107, 255, 0.08), rgba(180, 107, 255, 0.02)); box-shadow: 0 0 28px rgba(180, 107, 255, 0.12); }
+.esp-box .focus-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.esp-box .eyebrow { color: var(--violet); }
+.esp-box .path { margin-top: 0; }
+.module-esp .module-num { color: var(--violet); text-shadow: 0 0 12px var(--violet); }
+.esp-panel .esp-list { display: grid; gap: 8px; margin: 10px 0; }
+.esp-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--line, #27395c); border-radius: 10px; }
+.esp-item b { color: var(--violet); min-width: 64px; }
+.esp-item span { flex: 1; min-width: 180px; color: var(--muted, #8394b4); font-size: 14px; }

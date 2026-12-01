@@ -111,6 +111,23 @@ As turmas oficiais são **1º A, 1º B, 1º C e 2º Tech** (dá para mudar na Á
 Quem digitou a turma de outro jeito antes ("1 info A", "1° A INF", "2 TEC", "2ANO"...) é reconhecido automaticamente: no ranking já aparece na turma certa, e ao entrar de novo passa a ficar salvo na turma oficial. Para arrumar tudo de uma vez, use **Organizar turmas** na Área do professor: ele mostra cada jeito de escrever e para qual turma oficial vai. Turmas que não seguem o padrão (como "Professor" ou "1ANO", sem letra) ficam como "Deixar como está" ou podem ser apagadas ali.
 
 
+## Módulos especiais (avaliação discreta)
+
+Cada turma oficial tem um módulo só dela, montado a partir das estatísticas de uso (o que a turma mais fez e os passos em que mais errou). Para o aluno ele aparece na trilha apenas como **Módulo especial**, em destaque, sem a palavra avaliação.
+
+| Turma | Módulo | Arquivo |
+|---|---|---|
+| 1º A | Repetição, listas e funções | `content/esp-1a.js` |
+| 1º B | Variáveis, entrada e contas | `content/esp-1b.js` |
+| 1º C | Entrada, contas e decisões | `content/esp-1c.js` |
+| 2º Tech | Bancos de dados e consultas (SQL) | `content/esp-2t.js` |
+
+- Duas lições: **Teoria** (explicações com quiz, completar e ordenar) e depois **Prática** (4 exercícios de código).
+- Regras mais duras: 1 dica por exercício, sem revelar linhas, sem resposta explicada e sem "Comparar com uma solução".
+- Só o aluno da turma certa vê e abre o módulo. O professor confere pelos links na área do professor.
+- **Nota sugerida (0 a 10)** na coluna *Especial* da tabela, no CSV e em "Ver respostas": 1 ponto por exercício certo de primeira e sem dica, 0,5 se resolveu depois de errar ou com a dica, 0 se pulou ou não fez. Conta a primeira resolução; refazer na revisão não muda a nota. O aluno não vê a nota.
+- Para trocar o módulo de uma turma, edite o arquivo dela. O campo `especial: { turma: "1º A" }` diz para qual turma ele vale.
+
 ## Exercícios de código: sem colar
 
 - No editor dos exercícios, **colar está desativado** (Ctrl+V, botão direito e arrastar). Copiar continua funcionando. O laboratório e os exemplos das explicações aceitam colar normalmente.

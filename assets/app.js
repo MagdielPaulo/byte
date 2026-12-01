@@ -13,10 +13,13 @@
   ];
   const COURSE_BY_ID = {};
   COURSES.forEach((c) => (COURSE_BY_ID[c.id] = c));
-  const MODULES = (window.CONTENT || []).map((m) => {
+  const ALL_MODULES = (window.CONTENT || []).map((m) => {
     if (!m.course) m.course = "py";
     return m;
   });
+  /** Módulos especiais: um por turma, fora da trilha comum */
+  const ESPECIAIS = ALL_MODULES.filter((m) => m.especial);
+  const MODULES = ALL_MODULES.filter((m) => !m.especial);
   const modulesOf = (c) => MODULES.filter((m) => m.course === c);
   const LESSONS = [];
   MODULES.forEach((module) => {
@@ -28,6 +31,37 @@
   const lessonsOf = (c) => LESSONS.filter((r) => r.course === c);
   const MODULE_BY_ID = {};
   MODULES.forEach((m) => (MODULE_BY_ID[m.id] = m));
+  ESPECIAIS.forEach((module) => {
+    MODULE_BY_ID[module.id] = module;
+    module.lessons.forEach((lesson, lIndex) => {
+      const next = module.lessons[lIndex + 1];
+      LESSON_BY_ID[lesson.id] = { module, lesson, mIndex: -1, lIndex, order: -1, course: module.course, especial: true, nextId: next ? next.id : null };
+    });
+  });
+  /** Módulo especial da turma (ou null) */
+  function especialDa(turma) {
+    const k = cloudKey(turma);
+    return (k && ESPECIAIS.find((m) => cloudKey(m.especial.turma) === k)) || null;
+  }
+  /** Pontuação do módulo especial: 1 de primeira sem dica, 0,5 resolvido de outro jeito, 0 pulado ou não feito */
+  function especialNota(p, m) {
+    m = m || especialDa(p.turma);
+    if (!m) return null;
+    const reg = p.especial || {};
+    let total = 0, pontos = 0, feitos = 0, primeira = 0;
+    m.lessons.forEach((l) =>
+      l.steps.forEach((st, i) => {
+        if (st.kind === "explain") return;
+        total++;
+        const r = reg[stepKey(l.id, i)];
+        if (!r) return;
+        feitos++;
+        if (r.status === "ok" && r.primeira) (pontos += 1), primeira++;
+        else if (r.status === "ok") pontos += 0.5;
+      })
+    );
+    return { modulo: m, total, feitos, primeira, pontos, nota: total ? Math.round((pontos / total) * 100) / 10 : 0 };
+  }
   /** linguagem de destaque do código na tela atual */
   let CUR_LANG = "py";
   const stepKey = (lid, i) => lid + "#" + i;
@@ -190,6 +224,7 @@
       turma: "",
       course: "py",
       badges: [],
+      especial: {},
       lab: null,
       labSql: null,
       stats: { runs: 0, hints: 0, solutions: 0, codeClean: 0, perfect: 0, reviewed: 0, cards: 0 },
@@ -200,7 +235,7 @@
     if (!raw || typeof raw !== "object") return base;
     const p = Object.assign({}, base, raw);
     p.stats = Object.assign({}, base.stats, raw.stats || {});
-    ["lessons", "steps", "answers", "drafts", "passed", "help"].forEach((k) => (p[k] = raw[k] && typeof raw[k] === "object" ? raw[k] : {}));
+    ["lessons", "steps", "answers", "drafts", "passed", "help", "especial"].forEach((k) => (p[k] = raw[k] && typeof raw[k] === "object" ? raw[k] : {}));
     p.review = Array.isArray(raw.review) ? raw.review : [];
     p.badges = Array.isArray(raw.badges) ? raw.badges : [];
     return p;
@@ -1098,8 +1133,9 @@
     let h =
       '<article class="module acc-' +
       m.accent +
+      (m.especial ? " module-esp" : "") +
       '"><header class="module-head"><span class="module-num">' +
-      pad2(modulesOf(m.course).indexOf(m) + 1) +
+      (m.especial ? "★" : pad2(modulesOf(m.course).indexOf(m) + 1)) +
       '</span><div class="module-title"><h2>' +
       esc(m.title) +
       "</h2><p>" +
@@ -1236,6 +1272,14 @@
     h += "</div></section>";
 
     const mods = modulesOf(course);
+    const esp = especialDa(P.turma);
+    if (esp && esp.course === course && !strict)
+      h +=
+        '<section class="esp-box"><div class="focus-head"><span class="eyebrow">Módulo especial · ' +
+        esc(esp.especial.turma) +
+        '</span><span class="small muted">Feito para a sua turma, com base no que vocês mais estudaram. Primeiro a teoria, depois a prática. Aqui as ajudas são mais curtas: confie no que você já sabe.</span></div><div class="path">' +
+        moduleCard(esp, next) +
+        "</div></section>";
     if (focusHere) {
       h +=
         '<section class="focus-box"><div class="focus-head"><span class="eyebrow">Foco da aula' +
@@ -1700,7 +1744,8 @@
     const initial = P.drafts[key] != null ? P.drafts[key] : starter;
     const isSql = ctx.lang === "sql";
     const lines = revealCandidates(s, starter, ctx.lang);
-    const lineLimit = Math.floor(lines.length / 2);
+    const esp = Boolean(ctx.ref && ctx.ref.especial);
+    const lineLimit = esp ? 0 : Math.floor(lines.length / 2);
     const help = Object.assign({ hints: 0, lines: 0, pastes: 0, answers: 0 }, (P.help || {})[key]);
     let answerNow = false;
     let askAnswer = false;
@@ -1808,10 +1853,12 @@
         b += '<button class="btn ghost small" data-a="hint">Dica ' + (help.hints + 1) + "/" + s.hints.length + ' <span class="cost">−' + HELP_COST.hint + " XP</span></button>";
       if (working && lineLimit > 0 && help.lines < lineLimit)
         b += '<button class="btn ghost small" data-a="line">Revelar uma linha ' + (help.lines + 1) + "/" + lineLimit + ' <span class="cost">−' + HELP_COST.line + " XP</span></button>";
-      if (!working && !showSol && !answerNow) b += '<button class="btn ghost small" data-a="sol">Comparar com uma solução</button>';
+      if (!working && !showSol && !answerNow && !esp) b += '<button class="btn ghost small" data-a="sol">Comparar com uma solução</button>';
       b += "</div>";
       const helpsUsed = help.lines >= lineLimit && help.hints >= s.hints.length;
-      if (working && helpsUsed && !answerNow) {
+      if (esp) {
+        if (working) b += '<p class="small muted">' + (help.hints < s.hints.length ? "Neste módulo há uma dica por exercício." : "Releia o enunciado, rode o código e compare a saída com o exemplo.") + "</p>";
+      } else if (working && helpsUsed && !answerNow) {
         if (askAnswer)
           b +=
             '<div class="answer-ask"><p><b>Ver a resposta explicada?</b> Você vai ver a solução e o que cada linha faz. Depois ainda precisa digitar e verificar. O exercício passa a valer 1 XP e volta na Revisão.</p><div class="row"><button class="btn primary small" data-a="ans-yes">Ver a resposta</button><button class="btn ghost small" data-a="ans-no">Vou tentar mais um pouco</button></div></div>';
@@ -2047,7 +2094,8 @@
   function viewLesson(id) {
     const review = id === "revisao";
     const lref = review ? null : LESSON_BY_ID[id];
-    if (!review && (!lref || !lessonUnlocked(P, id))) {
+    const espBlock = lref && lref.especial && especialDa(P.turma) !== lref.module && !TPASS;
+    if (!review && (!lref || !lessonUnlocked(P, id) || espBlock)) {
       shell(
         "trilha",
         '<div class="wrap page narrowpage"><div class="panel"><h1 class="h2">' +
@@ -2177,6 +2225,13 @@
                 if (o.sawAnswer) a.sawAnswer = true;
                 a.at = Date.now();
                 p.answers[item.key] = a;
+                if (item.ref.especial) {
+                  if (!p.especial) p.especial = {};
+                  const e = p.especial[item.key];
+                  const dicas = (o.help && o.help.hints) || 0;
+                  if (!e) p.especial[item.key] = { status: o.status, primeira: o.status === "ok" && a.tries <= 1 && !dicas, tentativas: a.tries, dicas, at: Date.now() };
+                  else if (e.status !== "ok" && o.status === "ok") Object.assign(e, { status: "ok", primeira: false, tentativas: a.tries, dicas: Math.max(e.dicas || 0, dicas), depois: true, at: Date.now() });
+                }
               }
             },
             { activity: true }
@@ -2219,7 +2274,7 @@
         );
       }
       if (st === 3 || first) confetti();
-      let nextRef = review ? null : LESSONS[lref.order + 1];
+      let nextRef = review ? null : lref.especial ? LESSON_BY_ID[lref.nextId] || null : LESSONS[lref.order + 1];
       if (nextRef && nextRef.course !== lref.course) nextRef = null;
       const fm = focusMods();
       if (nextRef && fm && fm.length && FOCUS && FOCUS.strict && !fm.includes(nextRef.module.id)) nextRef = null;
@@ -2801,7 +2856,15 @@
     return step.title || "";
   }
   /** Corpo do relatório, usado no arquivo e na área do professor */
-  function reportBody(p) {
+  function espNotaTxt(p) {
+    const en = especialNota(p);
+    return en && en.feitos ? String(en.nota).replace(".", ",") : "";
+  }
+  function espFeitosTxt(p) {
+    const en = especialNota(p);
+    return en ? en.feitos + "/" + en.total + " feitos, " + en.primeira + " de primeira" : "";
+  }
+  function reportBody(p, opts) {
     const lv = levelInfo(p.xp || 0);
     const done = Object.keys(p.lessons || {}).length;
     const ans = p.answers || {};
@@ -2835,13 +2898,10 @@
       [helpTotals(p).pastes, "tentativas de colar"],
     ].forEach((s) => (h += "<div><b>" + esc(s[0]) + "</b><span>" + esc(s[1]) + "</span></div>"));
     h += "</div>";
-    COURSES.forEach((c) => {
-    const withAny = modulesOf(c.id).filter((m) => m.lessons.some((l) => (p.lessons || {})[l.id] || l.steps.some((_, i) => ans[stepKey(l.id, i)])));
-    if (withAny.length) h += '<div class="rep-course">' + esc(c.name) + "</div>";
-    modulesOf(c.id).forEach((m, mi) => {
+    const repMod = (m, label) => {
       const lessonsWith = m.lessons.filter((l) => (p.lessons || {})[l.id] || l.steps.some((_, i) => ans[stepKey(l.id, i)]));
       if (!lessonsWith.length) return;
-      h += '<section class="rep-mod"><h2>' + pad2(mi + 1) + " · " + esc(m.title) + "</h2>";
+      h += '<section class="rep-mod"><h2>' + label + " · " + esc(m.title) + "</h2>";
       lessonsWith.forEach((l) => {
         const res = (p.lessons || {})[l.id];
         h +=
@@ -2879,8 +2939,20 @@
         h += "</div>";
       });
       h += "</section>";
+    };
+    COURSES.forEach((c) => {
+    const withAny = modulesOf(c.id).filter((m) => m.lessons.some((l) => (p.lessons || {})[l.id] || l.steps.some((_, i) => ans[stepKey(l.id, i)])));
+    if (withAny.length) h += '<div class="rep-course">' + esc(c.name) + "</div>";
+    modulesOf(c.id).forEach((m, mi) => repMod(m, pad2(mi + 1)));
     });
-    });
+    const espM = especialDa(p.turma);
+    if (espM) {
+      const en = especialNota(p, espM);
+      if (opts && opts.teacher && en.feitos)
+        h += '<div class="rep-course">Módulo especial · ' + esc(espM.especial.turma) + '</div><div class="rep-stats"><div><b>' + String(en.nota).replace(".", ",") + "</b><span>nota sugerida (0 a 10)</span></div><div><b>" + en.primeira + "/" + en.total + "</b><span>de primeira, sem dica</span></div><div><b>" + en.feitos + "/" + en.total + "</b><span>exercícios feitos</span></div></div>";
+      else if (espM.lessons.some((l) => (p.lessons || {})[l.id] || l.steps.some((_, i) => ans[stepKey(l.id, i)]))) h += '<div class="rep-course">Módulo especial</div>';
+      repMod(espM, "★");
+    }
     if (p.lab) h += '<section class="rep-mod"><h2>Laboratório · Python</h2><pre class="rep-code">' + esc(p.lab) + "</pre></section>";
     if (p.labSql) h += '<section class="rep-mod"><h2>Laboratório · SQL</h2><pre class="rep-code">' + esc(p.labSql) + "</pre></section>";
     return h + "</div>";
@@ -3308,6 +3380,17 @@
       foot
     );
   }
+  function especiaisHtml() {
+    if (!ESPECIAIS.length) return "";
+    return (
+      '<section class="panel esp-panel"><h2 class="h2">Módulos especiais</h2><p class="muted small">Cada turma vê só o seu, na trilha, como "Módulo especial". Não há resposta explicada, revelar linhas nem comparar com a solução, e cada exercício de código tem uma dica só. A coluna <b>Especial</b> da tabela mostra a nota sugerida: 1 ponto por exercício certo de primeira e sem dica, meio ponto se resolveu depois de errar ou com a dica, zero se pulou ou não fez. Vale a primeira resolução: refazer na revisão não muda a nota.</p><div class="esp-list">' +
+      ESPECIAIS.map((m) => {
+        const n = m.lessons.reduce((a, l) => a + l.steps.filter((x) => x.kind !== "explain").length, 0);
+        return '<div class="esp-item"><b>' + esc(m.especial.turma) + "</b><span>" + esc(m.title) + " · " + n + " exercícios</span>" + m.lessons.map((l) => '<a class="btn tiny ghost" href="#/licao/' + l.id + '">' + esc(l.title) + "</a>").join("") + "</div>";
+      }).join("") +
+      '</div><p class="small muted">Os links abrem o módulo para você conferir, usando o login que estiver aberto neste navegador.</p></section>'
+    );
+  }
   function viewProfessor() {
     if (!CLOUD.checked) cloudCheck().then(() => location.hash.indexOf("#/professor") === 0 && viewProfessor());
     const locked = !CLOUD.checked || (CLOUD.online && (!CLOUD.professor || !TTURMAS));
@@ -3337,6 +3420,7 @@
       '</span></a><span class="eyebrow">Área do professor</span></div>' +
       onlineHtml() +
       (TSRC ? '<div id="tTable"></div><div id="tDetail"></div>' : "") +
+      especiaisHtml() +
       focusGenHtml() +
       '<section class="panel dropzone" id="drop"><h2 class="h2">' +
       (CLOUD.online ? "Relatórios em arquivo" : "Relatórios dos alunos") +
@@ -3403,7 +3487,7 @@
     if ($("#tFilter")) $("#tFilter").onchange = (e) => ((TFILTER = e.target.value), viewProfessor());
     $("#tCsv").onclick = () => {
       const rows = [
-        ["Aluno", "Turma", "XP", "Nivel", "Licoes Python", "Licoes Banco de Dados", "Estrelas", "Exercicios respondidos", "Acertos de primeira", "Codigos aprovados", "Ajudas", "Respostas vistas", "Tentativas de colar", "Ultima atividade"],
+        ["Aluno", "Turma", "XP", "Nivel", "Licoes Python", "Licoes Banco de Dados", "Estrelas", "Exercicios respondidos", "Acertos de primeira", "Codigos aprovados", "Ajudas", "Respostas vistas", "Tentativas de colar", "Modulo especial (nota 0-10)", "Modulo especial (feitos)", "Ultima atividade"],
       ];
       shown.forEach((p) => {
         const s = summary(p);
@@ -3421,6 +3505,8 @@
           helpTotals(p).helps,
           helpTotals(p).answers,
           helpTotals(p).pastes,
+          espNotaTxt(p),
+          espFeitosTxt(p),
           fmtDate(p.updated),
         ]);
       });
@@ -3429,7 +3515,7 @@
     };
     if (!TEACHER.length) return;
     let t =
-      '<div class="tablewrap"><table class="table admin"><thead><tr><th>Aluno</th><th>Turma</th><th>XP</th><th>Python</th><th>Banco de Dados</th><th>Estrelas</th><th>Acertos de primeira</th><th>Códigos aprovados</th><th>Ajudas</th><th>Viu resposta</th><th>Tentou colar</th><th>Última atividade</th><th></th></tr></thead><tbody>';
+      '<div class="tablewrap"><table class="table admin"><thead><tr><th>Aluno</th><th>Turma</th><th>XP</th><th>Python</th><th>Banco de Dados</th><th>Estrelas</th><th>Acertos de primeira</th><th>Códigos aprovados</th><th>Ajudas</th><th>Viu resposta</th><th>Tentou colar</th><th title="Nota sugerida no módulo especial da turma (0 a 10): 1 ponto por exercício certo de primeira sem dica, meio ponto se resolveu de outro jeito">Especial</th><th>Última atividade</th><th></th></tr></thead><tbody>';
     shown.forEach((p) => {
       const i = TEACHER.indexOf(p);
       const s = summary(p);
@@ -3466,6 +3552,10 @@
         (helpTotals(p).pastes ? " warn-cell" : "") +
         '">' +
         helpTotals(p).pastes +
+        '</td><td class="mono" title="' +
+        esc(espFeitosTxt(p)) +
+        '">' +
+        (espNotaTxt(p) || "-") +
         '</td><td class="mono small">' +
         fmtDate(p.updated) +
         '</td><td class="row-actions"><button class="btn tiny" data-d="' +
@@ -3474,7 +3564,7 @@
         (TSRC ? '<span class="del-area" data-del="' + i + '"><button class="btn tiny ghost">Remover</button></span>' : "") +
         "</td></tr>";
     });
-    if (!shown.length) t += '<tr><td colspan="13" class="muted">Nenhum relatório desta turma.</td></tr>';
+    if (!shown.length) t += '<tr><td colspan="14" class="muted">Nenhum relatório desta turma.</td></tr>';
     $("#tTable").innerHTML = t + "</tbody></table></div>";
     $$("[data-del]").forEach((area) => {
       const i = Number(area.dataset.del);
@@ -3501,7 +3591,7 @@
       (b) =>
         (b.onclick = () => {
           const d = $("#tDetail");
-          d.innerHTML = '<div class="panel teacher-detail"><style>' + REPORT_CSS + "</style>" + reportBody(TEACHER[Number(b.dataset.d)]) + "</div>";
+          d.innerHTML = '<div class="panel teacher-detail"><style>' + REPORT_CSS + "</style>" + reportBody(TEACHER[Number(b.dataset.d)], { teacher: true }) + "</div>";
           d.scrollIntoView({ behavior: "smooth" });
         })
     );
