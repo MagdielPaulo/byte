@@ -751,3 +751,17 @@ details.others > summary:hover { color: var(--text); }
 .esp-hero .eyebrow { color: var(--violet); }
 .esp-rules { margin: 14px 0 18px; padding-left: 20px; color: var(--muted, #8394b4); line-height: 1.7; }
 .esp-hero + .path { margin-top: 20px; }
+
+/* Menu de cima: sem barra de rolagem visível e com espaço para a seção Especial */
+.topbar-inner.wrap { max-width: 1340px; }
+.nav { scrollbar-width: none; -ms-overflow-style: none; }
+.nav::-webkit-scrollbar { display: none; }
+@media (min-width: 761px) and (max-width: 1280px) {
+  .topbar-inner { gap: 12px; }
+  .nav a { padding: 7px 9px; font-size: 14px; }
+  .hud { gap: 10px; }
+  .hud-bar { width: 56px; }
+}
+@media (min-width: 761px) and (max-width: 1060px) {
+  .hud-bar, .hud-xp, .hud-turma { display: none; }
+}
